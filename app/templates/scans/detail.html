@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Scan #{{ scan.id }}{% endblock %}
+{% block page_title %}Scan Detail{% endblock %}
+{% block content %}
+
+<div class="row g-3 mb-3">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header fw-semibold">Scan #{{ scan.id }} Summary</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-5">Subnet</dt>
+          <dd class="col-7"><code>{{ scan.subnet }}</code></dd>
+          <dt class="col-5">Status</dt>
+          <dd class="col-7">
+            <span class="badge bg-{{ 'success' if scan.status == 'completed' else ('danger' if scan.status == 'failed' else 'warning') }}">{{ scan.status }}</span>
+          </dd>
+          <dt class="col-5">Started</dt>
+          <dd class="col-7 small">{{ scan.started_at.strftime('%Y-%m-%d %H:%M:%S') }}</dd>
+          <dt class="col-5">Duration</dt>
+          <dd class="col-7 small">
+            {% if scan.duration_seconds is not none %}{{ "%.1f"|format(scan.duration_seconds) }}s{% else %}–{% endif %}
+          </dd>
+          <dt class="col-5">Devices Found</dt>
+          <dd class="col-7">{{ scan.devices_found }}</dd>
+          <dt class="col-5">New Devices</dt>
+          <dd class="col-7">{{ scan.new_devices }}</dd>
+          {% if scan.error_message %}
+          <dt class="col-5">Error</dt>
+          <dd class="col-7 text-danger small">{{ scan.error_message }}</dd>
+          {% endif %}
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  {% if diff %}
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header fw-semibold">
+        Change Diff vs Scan #{{ diff.prev_scan.id }}
+      </div>
+      <div class="card-body">
+        {% if diff.new %}
+        <h6 class="text-success"><i class="bi bi-plus-circle me-1"></i>New Devices ({{ diff.new|length }})</h6>
+        <ul class="small mb-2">
+          {% for d in diff.new %}<li><code>{{ d.ip }}</code> {{ d.mac }} — {{ d.vendor or 'Unknown vendor' }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+        {% if diff.missing %}
+        <h6 class="text-secondary"><i class="bi bi-dash-circle me-1"></i>Missing Devices ({{ diff.missing|length }})</h6>
+        <ul class="small mb-2">
+          {% for d in diff.missing %}<li><code>{{ d.ip }}</code> {{ d.mac }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+        {% if diff.ip_changed %}
+        <h6 class="text-info"><i class="bi bi-arrow-left-right me-1"></i>IP Changed ({{ diff.ip_changed|length }})</h6>
+        <ul class="small mb-2">
+          {% for c in diff.ip_changed %}<li>{{ c.device.mac }}: <code>{{ c.old_ip }}</code> → <code>{{ c.new_ip }}</code></li>{% endfor %}
+        </ul>
+        {% endif %}
+        {% if not diff.new and not diff.missing and not diff.ip_changed %}
+        <p class="text-muted small mb-0">No changes from previous scan.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Device results table -->
+<div class="card">
+  <div class="card-header fw-semibold">Discovered Devices ({{ results|length }})</div>
+  <div class="card-body p-0">
+    {% if results %}
+    <div class="table-responsive">
+      <table class="table table-sm table-hover mb-0">
+        <thead class="table-dark">
+          <tr><th>IP</th><th>MAC</th><th>Hostname</th><th>Vendor</th><th>Trust</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for r in results %}
+          <tr>
+            <td><code>{{ r.ip }}</code></td>
+            <td><code class="small">{{ r.device.mac }}</code></td>
+            <td class="small">{{ r.device.hostname or '–' }}</td>
+            <td class="small text-muted">{{ r.device.vendor or '–' }}</td>
+            <td>
+              <span class="badge bg-{{ 'success' if r.device.trust_status == 'trusted' else ('danger' if r.device.trust_status == 'untrusted' else 'warning') }}">
+                {{ r.device.trust_status }}
+              </span>
+            </td>
+            <td>
+              <span class="badge bg-{{ 'success' if r.is_online else 'secondary' }}">
+                {{ 'online' if r.is_online else 'offline' }}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-muted text-center py-3">No results recorded.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="mt-3">
+  <a href="{{ url_for('scans.history') }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i>Back to History
+  </a>
+</div>
+{% endblock %}

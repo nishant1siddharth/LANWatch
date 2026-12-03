@@ -1,0 +1,198 @@
+/* LANWatch custom stylesheet */
+
+/* ── Root variables ──────────────────────────────────────────────────────── */
+:root {
+  --sidebar-width: 240px;
+  --topbar-height: 56px;
+  --bg: #ffffff;
+  --surface: #f7f8fa;
+  --border: #e5e7eb;
+  --text: #1f2328;
+  --muted: #57606a;
+  --accent: #3b82d4;
+}
+
+/* ── Layout ──────────────────────────────────────────────────────────────── */
+body {
+  min-height: 100vh;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.sidebar {
+  width: var(--sidebar-width);
+  min-height: 100vh;
+  background: #1e293b;
+  color: #e2e8f0;
+  position: sticky;
+  top: 0;
+  flex-shrink: 0;
+  z-index: 100;
+}
+
+.sidebar-brand {
+  color: #e2e8f0 !important;
+}
+
+.sidebar .nav-link {
+  color: #94a3b8;
+  border-radius: 6px;
+  font-size: 13.5px;
+  padding: 8px 12px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.sidebar .nav-link:hover {
+  background: rgba(255,255,255,0.08);
+  color: #f1f5f9;
+}
+
+.sidebar .nav-link.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.sidebar hr {
+  border-color: rgba(255,255,255,0.1);
+}
+
+.sidebar .badge.demo-banner {
+  font-size: 11px;
+  letter-spacing: 0.5px;
+}
+
+.demo-banner {
+  animation: pulse-bg 2s infinite;
+}
+
+@keyframes pulse-bg {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.7; }
+}
+
+/* ── Main content ────────────────────────────────────────────────────────── */
+.main-content {
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.topbar {
+  height: var(--topbar-height);
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 90;
+}
+
+.content-area {
+  min-height: calc(100vh - var(--topbar-height));
+}
+
+/* ── Stat cards ──────────────────────────────────────────────────────────── */
+.stat-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transition: box-shadow 0.15s;
+}
+
+.stat-card:hover {
+  box-shadow: 0 4px 16px rgba(0,0,0,0.07);
+}
+
+.stat-icon {
+  font-size: 28px;
+  margin-bottom: 6px;
+}
+
+.stat-value {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text);
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* ── Cards ───────────────────────────────────────────────────────────────── */
+.card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.card-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 13.5px;
+}
+
+/* ── Tables ──────────────────────────────────────────────────────────────── */
+.table {
+  font-size: 13.5px;
+}
+
+.table-dark th {
+  background: #1e293b;
+}
+
+/* ── Timeline ────────────────────────────────────────────────────────────── */
+.timeline-item {
+  border-left: 2px solid var(--border);
+  padding-left: 16px;
+  position: relative;
+}
+
+.timeline-dot {
+  position: absolute;
+  left: -11px;
+  top: 2px;
+  background: var(--bg);
+  font-size: 16px;
+}
+
+/* ── Badges ──────────────────────────────────────────────────────────────── */
+.badge {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+/* ── Responsive sidebar collapse ────────────────────────────────────────── */
+@media (max-width: 991px) {
+  .sidebar {
+    position: fixed;
+    left: -260px;
+    transition: left 0.25s;
+  }
+  .sidebar.show {
+    left: 0;
+  }
+  body.d-flex {
+    display: block !important;
+  }
+  .main-content {
+    width: 100%;
+  }
+}
+
+/* ── Utility ─────────────────────────────────────────────────────────────── */
+code {
+  font-size: 12.5px;
+  background: #f1f5f9;
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: #0f172a;
+}

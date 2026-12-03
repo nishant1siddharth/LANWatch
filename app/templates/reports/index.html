@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block page_title %}Reports & Exports{% endblock %}
+{% block content %}
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card text-center h-100">
+      <div class="card-body py-4">
+        <i class="bi bi-filetype-csv fs-1 text-success d-block mb-3"></i>
+        <h5 class="fw-bold">Device Inventory CSV</h5>
+        <p class="text-muted small">Export all discovered devices with IP, MAC, vendor, trust status, timestamps.</p>
+        <a href="{{ url_for('reports.csv_devices') }}" class="btn btn-success">
+          <i class="bi bi-download me-1"></i>Download CSV
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card text-center h-100">
+      <div class="card-body py-4">
+        <i class="bi bi-filetype-csv fs-1 text-primary d-block mb-3"></i>
+        <h5 class="fw-bold">Scan History CSV</h5>
+        <p class="text-muted small">Export the scan log: timestamps, subnets, device counts, durations.</p>
+        <a href="{{ url_for('reports.csv_scans') }}" class="btn btn-primary">
+          <i class="bi bi-download me-1"></i>Download CSV
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card text-center h-100">
+      <div class="card-body py-4">
+        <i class="bi bi-filetype-pdf fs-1 text-danger d-block mb-3"></i>
+        <h5 class="fw-bold">Full PDF Report</h5>
+        <p class="text-muted small">Summary stats, full device inventory table, and unknown/untrusted device highlight.</p>
+        <a href="{{ url_for('reports.pdf_report') }}" class="btn btn-danger">
+          <i class="bi bi-download me-1"></i>Download PDF
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

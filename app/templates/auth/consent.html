@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Authorized Use Consent{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-4">
+  <div class="col-md-7">
+    <div class="card border-warning shadow-sm">
+      <div class="card-header bg-warning text-dark fw-bold">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        Authorization &amp; Ethical Use Consent
+      </div>
+      <div class="card-body p-4">
+        <h5 class="fw-bold">Before you scan</h5>
+        <p>LANWatch performs ARP-based discovery of devices on your local network. This tool must only be used on networks you <strong>own or have explicit written permission</strong> to scan.</p>
+        <ul class="mb-3">
+          <li>Only private RFC 1918 ranges are scanned (10.x, 172.16–31.x, 192.168.x).</li>
+          <li>Scans are passive ARP requests only – no port scanning or exploitation.</li>
+          <li>Subnets larger than /22 are rejected automatically.</li>
+          <li>All scan activity is logged with timestamps.</li>
+        </ul>
+        <div class="alert alert-danger">
+          <i class="bi bi-shield-exclamation me-1"></i>
+          Unauthorized network scanning may violate laws including the Computer Fraud and Abuse Act (US), Computer Misuse Act (UK), and equivalent legislation in your jurisdiction.
+        </div>
+        <form method="POST" action="{{ url_for('auth.consent') }}" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="form-check mb-4">
+            {{ form.confirm(class="form-check-input" + (" is-invalid" if form.confirm.errors else "")) }}
+            {{ form.confirm.label(class="form-check-label") }}
+            {% for e in form.confirm.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+          </div>
+          {{ form.submit(class="btn btn-warning w-100 fw-bold") }}
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

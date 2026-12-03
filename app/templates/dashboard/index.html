@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+
+<!-- Capability warning (Scapy/privilege) -->
+{% if not demo_mode %}
+  {% if not capability.available %}
+  <div class="alert alert-warning">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+    <strong>Scapy not found.</strong> LANWatch will use a ping+ARP fallback for discovery.
+    Install Scapy: <code>pip install scapy</code>
+    {% if capability.get is not none and not capability.privileged %}
+     and run with elevated privileges (sudo / Run as Administrator).
+    {% endif %}
+  </div>
+  {% elif not capability.privileged %}
+  <div class="alert alert-info">
+    <i class="bi bi-info-circle-fill me-2"></i>
+    <strong>Not running as administrator/root.</strong> ARP scanning requires elevated privileges.
+    Restart with <code>sudo</code> or "Run as Administrator" for full Scapy support.
+    Fallback ping+ARP mode is active.
+  </div>
+  {% endif %}
+{% endif %}
+
+<!-- Stat cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon text-primary"><i class="bi bi-hdd-network-fill"></i></div>
+      <div class="stat-value">{{ stats.total }}</div>
+      <div class="stat-label">Total Devices</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon text-success"><i class="bi bi-wifi"></i></div>
+      <div class="stat-value">{{ stats.online }}</div>
+      <div class="stat-label">Online</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon text-secondary"><i class="bi bi-wifi-off"></i></div>
+      <div class="stat-value">{{ stats.offline }}</div>
+      <div class="stat-label">Offline</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon text-danger"><i class="bi bi-shield-exclamation"></i></div>
+      <div class="stat-value">{{ stats.untrusted }}</div>
+      <div class="stat-label">Untrusted</div>
+    </div>
+  </div>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon text-warning"><i class="bi bi-question-circle"></i></div>
+      <div class="stat-value">{{ stats.unknown_trust }}</div>
+      <div class="stat-label">Unknown Trust</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon text-success"><i class="bi bi-patch-check"></i></div>
+      <div class="stat-value">{{ stats.trusted }}</div>
+      <div class="stat-label">Trusted</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon text-primary"><i class="bi bi-radar"></i></div>
+      <div class="stat-value">{{ stats.total_scans }}</div>
+      <div class="stat-label">Total Scans</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon text-danger"><i class="bi bi-bell-fill"></i></div>
+      <div class="stat-value">{{ stats.unread_alerts }}</div>
+      <div class="stat-label">Unread Alerts</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts row -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-header fw-semibold">Online vs Offline</div>
+      <div class="card-body d-flex justify-content-center align-items-center" style="height:220px;">
+        <canvas id="onlineChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-header fw-semibold">Trust Distribution</div>
+      <div class="card-body d-flex justify-content-center align-items-center" style="height:220px;">
+        <canvas id="trustChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-header fw-semibold">Top Vendors</div>
+      <div class="card-body" style="height:220px;">
+        <canvas id="vendorChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-12">
+    <div class="card">
+      <div class="card-header fw-semibold">Devices Discovered per Scan</div>
+      <div class="card-body" style="height:200px;">
+        <canvas id="scanHistoryChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Alerts + Recent Scans -->
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header fw-semibold">
+        Recent Alerts
+        <a href="{{ url_for('alerts.index') }}" class="float-end small">View all</a>
+      </div>
+      <div class="card-body p-0">
+        {% if recent_alerts %}
+        <ul class="list-group list-group-flush">
+          {% for a in recent_alerts %}
+          <li class="list-group-item d-flex justify-content-between align-items-start py-2">
+            <div>
+              <span class="badge bg-{{ 'danger' if a.severity == 'critical' else ('warning' if a.severity == 'warning' else 'info') }} me-2">{{ a.severity }}</span>
+              <small>{{ a.message|truncate(70) }}</small>
+            </div>
+            <small class="text-muted ms-2 text-nowrap">{{ a.created_at.strftime('%H:%M') }}</small>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted text-center py-3 small">No unread alerts.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header fw-semibold">
+        Recent Scans
+        <a href="{{ url_for('scans.history') }}" class="float-end small">View all</a>
+      </div>
+      <div class="card-body p-0">
+        {% if recent_scans %}
+        <ul class="list-group list-group-flush">
+          {% for s in recent_scans %}
+          <li class="list-group-item d-flex justify-content-between align-items-center py-2">
+            <div>
+              <small class="fw-semibold">{{ s.subnet }}</small>
+              <small class="text-muted ms-2">{{ s.started_at.strftime('%Y-%m-%d %H:%M') }}</small>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <small>{{ s.devices_found }} devices</small>
+              <span class="badge bg-{{ 'success' if s.status == 'completed' else ('danger' if s.status == 'failed' else 'warning') }}">{{ s.status }}</span>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted text-center py-3 small">No scans yet. Click <strong>Scan Now</strong> above.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Load chart data from API
+fetch('/api/dashboard/charts')
+  .then(r => r.json())
+  .then(data => {
+    // Online/Offline doughnut
+    new Chart(document.getElementById('onlineChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Online', 'Offline'],
+        datasets: [{
+          data: [data.online_offline.online, data.online_offline.offline],
+          backgroundColor: ['#22c55e', '#94a3b8'],
+          borderWidth: 2
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+    });
+
+    // Trust distribution doughnut
+    new Chart(document.getElementById('trustChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Trusted', 'Unknown', 'Untrusted'],
+        datasets: [{
+          data: [data.trust.trusted, data.trust.unknown, data.trust.untrusted],
+          backgroundColor: ['#22c55e', '#f59e0b', '#ef4444'],
+          borderWidth: 2
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+    });
+
+    // Vendor bar
+    new Chart(document.getElementById('vendorChart'), {
+      type: 'bar',
+      data: {
+        labels: data.vendors.labels,
+        datasets: [{
+          label: 'Devices',
+          data: data.vendors.data,
+          backgroundColor: '#3b82d4'
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+        plugins: { legend: { display: false } },
+        scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } }
+      }
+    });
+
+    // Scan history line
+    new Chart(document.getElementById('scanHistoryChart'), {
+      type: 'line',
+      data: {
+        labels: data.scan_history.labels,
+        datasets: [{
+          label: 'Devices Found',
+          data: data.scan_history.data,
+          borderColor: '#3b82d4',
+          backgroundColor: 'rgba(59,130,212,0.1)',
+          fill: true,
+          tension: 0.3
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+      }
+    });
+  })
+  .catch(err => console.warn('Chart data load failed:', err));
+</script>
+{% endblock %}

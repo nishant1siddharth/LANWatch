@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Devices{% endblock %}
+{% block page_title %}Device Inventory{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="fw-bold mb-0"><i class="bi bi-hdd-network me-2"></i>Device Inventory</h5>
+  <a href="{{ url_for('reports.csv_devices') }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-download me-1"></i>Export CSV
+  </a>
+</div>
+
+<!-- Filter bar -->
+<form method="GET" class="row g-2 mb-3">
+  <div class="col-md-4">
+    <input type="text" name="q" class="form-control form-control-sm" placeholder="Search IP, MAC, hostname, vendor…" value="{{ q }}">
+  </div>
+  <div class="col-md-2">
+    <select name="status" class="form-select form-select-sm">
+      <option value="">All Statuses</option>
+      <option value="online" {% if status_filter == 'online' %}selected{% endif %}>Online</option>
+      <option value="offline" {% if status_filter == 'offline' %}selected{% endif %}>Offline</option>
+    </select>
+  </div>
+  <div class="col-md-2">
+    <select name="trust" class="form-select form-select-sm">
+      <option value="">All Trust</option>
+      <option value="trusted" {% if trust_filter == 'trusted' %}selected{% endif %}>Trusted</option>
+      <option value="unknown" {% if trust_filter == 'unknown' %}selected{% endif %}>Unknown</option>
+      <option value="untrusted" {% if trust_filter == 'untrusted' %}selected{% endif %}>Untrusted</option>
+    </select>
+  </div>
+  <div class="col-auto">
+    <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+    <a href="{{ url_for('devices.index') }}" class="btn btn-sm btn-outline-secondary">Clear</a>
+  </div>
+</form>
+
+{% if devices %}
+<div class="table-responsive">
+  <table class="table table-hover table-sm align-middle">
+    <thead class="table-dark">
+      <tr>
+        <th>IP</th>
+        <th>MAC</th>
+        <th>Name / Hostname</th>
+        <th>Vendor</th>
+        <th>Type</th>
+        <th>Trust</th>
+        <th>Status</th>
+        <th>Last Seen</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in devices %}
+      <tr>
+        <td><code>{{ d.ip }}</code></td>
+        <td><code class="small">{{ d.mac }}</code></td>
+        <td>
+          <a href="{{ url_for('devices.detail', device_id=d.id) }}">{{ d.display_name }}</a>
+        </td>
+        <td class="small text-muted">{{ d.vendor or '–' }}</td>
+        <td><span class="badge bg-secondary">{{ d.device_type or 'unknown' }}</span></td>
+        <td>
+          {% set label, color = trust_labels[d.trust_status] %}
+          <span class="badge bg-{{ color }}">{{ label }}</span>
+        </td>
+        <td>
+          {% if d.status == 'online' %}
+            <span class="badge bg-success">online</span>
+          {% else %}
+            <span class="badge bg-secondary">offline</span>
+          {% endif %}
+        </td>
+        <td class="small text-muted">{{ d.last_seen.strftime('%m/%d %H:%M') }}</td>
+        <td>
+          <a href="{{ url_for('devices.edit', device_id=d.id) }}" class="btn btn-xs btn-outline-primary btn-sm py-0">
+            <i class="bi bi-pencil"></i>
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="text-center py-5 text-muted">
+  <i class="bi bi-hdd-network fs-1 d-block mb-3"></i>
+  <p>No devices found. Run a scan to discover devices on your network.</p>
+</div>
+{% endif %}
+{% endblock %}

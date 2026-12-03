@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Alerts{% endblock %}
+{% block page_title %}Alert Management{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="fw-bold mb-0"><i class="bi bi-bell me-2"></i>Alerts</h5>
+  <form action="{{ url_for('alerts.mark_all_read') }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-check2-all me-1"></i>Mark All Read
+    </button>
+  </form>
+</div>
+
+<!-- Filters -->
+<form method="GET" class="row g-2 mb-3">
+  <div class="col-auto">
+    <select name="severity" class="form-select form-select-sm">
+      <option value="">All Severities</option>
+      <option value="critical" {% if severity_filter == 'critical' %}selected{% endif %}>Critical</option>
+      <option value="warning" {% if severity_filter == 'warning' %}selected{% endif %}>Warning</option>
+      <option value="info" {% if severity_filter == 'info' %}selected{% endif %}>Info</option>
+    </select>
+  </div>
+  <div class="col-auto">
+    <select name="read" class="form-select form-select-sm">
+      <option value="">All</option>
+      <option value="unread" {% if read_filter == 'unread' %}selected{% endif %}>Unread</option>
+      <option value="read" {% if read_filter == 'read' %}selected{% endif %}>Read</option>
+    </select>
+  </div>
+  <div class="col-auto">
+    <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+    <a href="{{ url_for('alerts.index') }}" class="btn btn-sm btn-outline-secondary">Clear</a>
+  </div>
+</form>
+
+{% if alerts %}
+<div class="table-responsive">
+  <table class="table table-hover table-sm align-middle">
+    <thead class="table-dark">
+      <tr>
+        <th>Severity</th>
+        <th>Type</th>
+        <th>Message</th>
+        <th>Time</th>
+        <th>Read</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in alerts %}
+      <tr class="{% if not a.is_read %}fw-semibold{% endif %}">
+        <td>
+          {% set bc = severity_badges.get(a.severity, 'secondary') %}
+          <span class="badge bg-{{ bc }}">{{ a.severity }}</span>
+        </td>
+        <td><span class="badge bg-dark">{{ a.type | replace('_', ' ') }}</span></td>
+        <td class="small">
+          {{ a.message | truncate(80) }}
+          {% if a.device_id %}
+          <a href="{{ url_for('devices.detail', device_id=a.device_id) }}" class="ms-1 text-muted small">[device]</a>
+          {% endif %}
+        </td>
+        <td class="small text-muted text-nowrap">{{ a.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td>
+          {% if a.is_read %}<i class="bi bi-check-circle-fill text-success"></i>
+          {% else %}<i class="bi bi-circle text-muted"></i>{% endif %}
+        </td>
+        <td class="text-nowrap">
+          {% if not a.is_read %}
+          <button class="btn btn-xs btn-sm btn-outline-secondary py-0 mark-read-btn" data-alert-id="{{ a.id }}">
+            <i class="bi bi-check"></i>
+          </button>
+          {% endif %}
+          <form action="{{ url_for('alerts.delete', alert_id=a.id) }}" method="post" class="d-inline"
+                onsubmit="return confirm('Delete this alert?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-xs btn-sm btn-outline-danger py-0"><i class="bi bi-trash"></i></button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="text-center py-5 text-muted">
+  <i class="bi bi-bell-slash fs-1 d-block mb-3"></i>
+  <p>No alerts match the current filter.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Read CSRF token from the meta tag injected by Flask-WTF hidden_tag / csrf_token()
+function getCsrfToken() {
+  // Try a hidden input already on the page (from any form)
+  const inp = document.querySelector('input[name="csrf_token"]');
+  if (inp) return inp.value;
+  // Fallback: read from cookie (Flask-WTF sets 'csrf_token' or 'session' cookie)
+  const m = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/);
+  return m ? decodeURIComponent(m[1]) : '';
+}
+document.querySelectorAll('.mark-read-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    const id = this.dataset.alertId;
+    fetch(`/alerts/${id}/read`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'csrf_token=' + encodeURIComponent(getCsrfToken())
+    }).then(() => location.reload());
+  });
+});
+</script>
+{% endblock %}
